@@ -1,0 +1,19 @@
+# Секреты и локальные данные — не коммитить
+.env
+.env.*
+!.env.example
+
+# Локальная база данных
+data/
+
+# Зависимости и системный мусор
+node_modules/
+npm-debug.log*
+*.log
+
+# ОС и редакторы
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
