@@ -1,0 +1,16 @@
+#cloud-config
+# Скрипт первичной настройки ВМ Ubuntu 24.04 в Yandex Cloud.
+# Вставьте содержимое в поле «Cloud-init» при создании ВМ
+# или передайте файл через CLI: --metadata-from-file user-data=deploy/cloud-init.yaml
+package_update: true
+
+packages:
+  - docker.io
+  - docker-compose-v2
+  - git
+
+runcmd:
+  - systemctl enable --now docker
+  - usermod -aG docker ubuntu
+  - mkdir -p /opt/text-humanly
+  - chown ubuntu:ubuntu /opt/text-humanly

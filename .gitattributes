@@ -1,0 +1,14 @@
+# Скрипты и конфиги, которые исполняются на Linux: только LF.
+# Иначе bash в контейнере/на ВМ падает с «\r: command not found».
+*.sh            text eol=lf
+Dockerfile      text eol=lf
+*.yml           text eol=lf
+*.yaml          text eol=lf
+deploy/Caddyfile text eol=lf
+
+# Остальное — как есть; git сам нормализует по core.autocrlf.
+*.js            text
+*.jsx           text
+*.css           text
+*.json          text
+*.md            text

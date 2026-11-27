@@ -1,0 +1,21 @@
+# В образ не попадают локальные данные, секреты и собранная статика:
+# фронтенд собирается внутри Dockerfile, база живёт в томе /data.
+node_modules
+server/public
+server/data
+backups
+
+# Секреты
+.env
+.env..txt
+*.env.txt
+
+# Git и служебные файлы
+.git
+.gitignore
+*.log
+README.md
+design.md
+scripts
+deploy
+_tmp_*

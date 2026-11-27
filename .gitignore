@@ -12,8 +12,11 @@ data/
 *.sqlite-shm
 *.sqlite-wal
 
-# Собранный фронтенд: на Render собирается заново (npm run build)
+# Собранный фронтенд: собирается заново (npm run build / Dockerfile)
 server/public/
+
+# Локальные бэкапы SQLite (deploy/backup.sh)
+backups/
 
 # Зависимости и системный мусор
 node_modules/

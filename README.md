@@ -14,7 +14,7 @@ MVP веб-приложения: переписывание русского т�
 
 ## Требования
 
-- Node.js 22.5+ (проверено на v26, на Render — Node 24)
+- Node.js 22.5+ (проверено на v26; в Docker-образе — Node 24)
 - npm 10+
 
 ## Запуск
@@ -59,7 +59,7 @@ powershell -ExecutionPolicy Bypass -File start_server.ps1
 | `PRO_DAILY_LIMIT` | Дневной лимит тарифа Pro, по умолчанию `100` |
 | `PRO_PRICE_RUB` | Цена Pro для витрины в кабинете, по умолчанию `490` |
 | `PRO_DURATION_DAYS` | Срок действия Pro при активации, по умолчанию `30` |
-| `DATA_DIR` | Папка с `app.sqlite`. На Render — `/var/data` (постоянный диск) |
+| `DATA_DIR` | Папка с `app.sqlite`. В docker compose — `/data` (постоянный том) |
 | `COOKIE_SECURE` | `Secure`-флаг cookie. По умолчанию `true` в production |
 | `DEMO_BILLING` | Демо-активация Pro без оплаты. По умолчанию `true` вне production |
 | `ADMIN_EMAILS` | Email'ы через запятую, которым выдаётся роль `admin` |
@@ -104,58 +104,44 @@ powershell -ExecutionPolicy Bypass -File start_server.ps1
   Без роли API отвечает `403 PermissionDenied`, приложение показывает
   «У сервисного аккаунта нет доступа к Вордстату».
 
-## Деплой на Render.com
+## Деплой на Yandex Cloud
 
-В репозитории лежит `render.yaml` — blueprint, который создаёт веб-сервис
-с постоянным диском под SQLite.
+Приложение разворачивается на ВМ Compute Cloud через Docker Compose:
+Caddy принимает HTTPS и проксирует запросы на Node-сервер, SQLite лежит
+на постоянном томе. Подробная пошаговая инструкция —
+[`deploy/YANDEX_CLOUD.md`](deploy/YANDEX_CLOUD.md).
 
-### 1. Репозиторий на GitHub
+Коротко:
 
 ```bash
-git init
-git add .
-git commit -m "Initial commit"
-git branch -M main
-git remote add origin https://github.com/rakovaarbat-boop/text-humanly.git
-git push -u origin main
+# на ВМ Ubuntu 24.04 с установленным docker compose
+git clone https://github.com/rakovaarbat-boop/text-humanly.git /opt/text-humanly
+cd /opt/text-humanly
+cp .env.example .env    # заполнить секреты, DOMAIN и JWT_*
+docker compose up -d --build
 ```
 
-`.env`, `.env..txt`, `server/data/` и `server/public/` в репозиторий не попадают
-(см. `.gitignore`). Собранный фронтенд Render создаёт сам на этапе сборки.
+Файлы деплоя:
 
-### 2. Сервис в Render
-
-1. Dashboard → **New** → **Blueprint**.
-2. Выберите репозиторий `text-humanly` и ветку `main`.
-3. Render прочитает `render.yaml` и создаст сервис:
-   - build: `npm ci --include=dev && npm run build`
-   - start: `npm start`
-   - health check: `/api/health`
-   - диск: `/var/data` (1 ГБ), в нём хранится `app.sqlite`
-4. Заполните секреты, помеченные `sync: false`:
-
-| Переменная | Где взять |
+| Файл | Назначение |
 | --- | --- |
-| `GIGACHAT_API_KEY` | Личный кабинет GigaChat |
-| `TEXT_RU_API_KEY` | text.ru/api/keys |
-| `YANDEX_WORDSTAT_API_KEY`, `YANDEX_WORDSTAT_FOLDER_ID` | Yandex Cloud, роль `search-api.editor` |
-| `ADMIN_EMAILS` | ваш email — он получит доступ к админке |
+| `Dockerfile` | сборка фронтенда и запуск сервера в одном образе |
+| `docker-compose.yml` | приложение + Caddy, том `/data` для SQLite |
+| `deploy/Caddyfile` | автоматический HTTPS для домена из `DOMAIN` |
+| `deploy/cloud-init.yaml` | первичная установка Docker на ВМ |
+| `deploy/backup.sh` | ежедневный бэкап SQLite с ротацией |
 
-`JWT_SECRET` и `JWT_REFRESH_SECRET` Render сгенерирует сам.
-
-### 3. После первого деплоя
-
-1. Откройте адрес сервиса и зарегистрируйтесь с email из `ADMIN_EMAILS`.
-2. Раздел «Админка» → «Пользователи»: выдайте себе Pro или безлимит.
-3. Проверьте `/api/health` — должен вернуть `{"ok":true,...}`.
+После запуска проверьте `https://<домен>/api/health` — должно вернуться
+`{"ok":true,"env":"production",...}`. Затем зарегистрируйтесь с email из
+`ADMIN_EMAILS`: аккаунт сразу получит роль `admin`, и в разделе «Админка»
+можно выдать себе Pro или безлимит.
 
 ### Важно про данные
 
-- Постоянный диск доступен на платных планах (Starter и выше). На **free**
-  плане диск не подключается: SQLite-база и загруженные документы будут
-  теряться при каждом деплое и рестарте.
-- Один инстанс, без горизонтального масштабирования: SQLite не рассчитан
-  на несколько процессов с общим файлом.
+- **Один экземпляр.** SQLite не рассчитан на несколько процессов с общим
+  файлом, поэтому масштабировать сервис горизонтально нельзя.
+- **Бэкапы обязательны.** Диск ВМ не заменяет резервную копию: настройте
+  cron с `deploy/backup.sh` и, желательно, выгрузку в Object Storage.
 - Для реального запуска с оплатой подключите платёжный провайдер в
   `server/routes/billing.js` и оставьте `DEMO_BILLING=false`.
 
