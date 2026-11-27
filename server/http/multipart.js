@@ -65,18 +65,26 @@ function readMultipart(req, maxBytes) {
     const boundary = boundaryMatch[1] || boundaryMatch[2];
     const chunks = [];
     let size = 0;
+    // Тело больше лимита не буферизуем, но и не рвём соединение:
+    // обрыв сокета превращается в 502 от обратного прокси вместо 413.
+    let tooLarge = false;
 
     req.on('data', (chunk) => {
+      if (tooLarge) return;
       size += chunk.length;
       if (size > maxBytes) {
-        reject(new HttpError(413, 'FILE_TOO_LARGE', 'Файл больше допустимого размера'));
-        req.destroy();
+        tooLarge = true;
+        chunks.length = 0;
         return;
       }
       chunks.push(chunk);
     });
 
     req.on('end', () => {
+      if (tooLarge) {
+        reject(new HttpError(413, 'FILE_TOO_LARGE', 'Файл больше допустимого размера'));
+        return;
+      }
       try {
         resolve(parseMultipart(Buffer.concat(chunks), boundary));
       } catch {
@@ -85,6 +93,9 @@ function readMultipart(req, maxBytes) {
     });
 
     req.on('error', reject);
+    req.on('aborted', () => {
+      reject(new HttpError(400, 'REQUEST_ABORTED', 'Загрузка прервана'));
+    });
   });
 }
 
