@@ -64,7 +64,7 @@ Cloud-init сам поставит Docker, Compose и git. Если поле н�
 sudo apt update
 sudo apt install -y docker.io docker-compose-v2 git
 sudo systemctl enable --now docker
-sudo usermod -aG docker ubuntu
+sudo usermod -aG docker "$USER"
 # перелогиньтесь, чтобы применилась группа docker
 exit
 ```
@@ -83,9 +83,9 @@ A   www <статический IP из шага 2>   (необязательн�
 ## Шаг 5. Код и переменные окружения
 
 ```bash
-ssh ubuntu@<IP>
+ssh <ваш-пользователь>@<IP>
 
-sudo mkdir -p /opt/text-humanly && sudo chown ubuntu:ubuntu /opt/text-humanly
+sudo mkdir -p /opt/text-humanly && sudo chown "$USER:$USER" /opt/text-humanly
 git clone https://github.com/rakovaarbat-boop/text-humanly.git /opt/text-humanly
 cd /opt/text-humanly
 

@@ -9,6 +9,11 @@ FROM node:24-bookworm-slim AS build
 
 WORKDIR /app
 
+# ВМ на 2 ГиБ RAM: ограничиваем кучу Node, чтобы npm ci и vite build
+# не были убиты OOM-killer'ом. Значение ниже объёма RAM — остальное
+# закрывает swap.
+ENV NODE_OPTIONS=--max-old-space-size=1536
+
 COPY package.json package-lock.json ./
 RUN npm ci --include=dev --no-audit --no-fund
 
