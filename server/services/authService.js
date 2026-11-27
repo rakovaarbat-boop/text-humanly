@@ -42,6 +42,13 @@ function createAuthService(db, config) {
   const deleteRefresh = db.prepare('DELETE FROM refresh_tokens WHERE token_hash = ?');
   const findRefresh = db.prepare('SELECT * FROM refresh_tokens WHERE token_hash = ?');
   const deleteExpired = db.prepare("DELETE FROM refresh_tokens WHERE expires_at < datetime('now')");
+  const setRole = db.prepare('UPDATE users SET role = ? WHERE email = ?');
+
+  const adminEmails = new Set(
+    (config.adminEmails || []).map((item) => String(item).toLowerCase())
+  );
+  const isConfiguredAdmin = (email) =>
+    Boolean(email) && adminEmails.has(String(email).toLowerCase());
 
   const publicUser = (row) => ({
     id: row.id,
@@ -80,12 +87,12 @@ function createAuthService(db, config) {
     appendCookies(res, [
       cookie(ACCESS_COOKIE, tokens.accessToken, {
         maxAge: config.accessTtlSeconds,
-        secure: config.env === 'production',
+        secure: config.cookieSecure,
       }),
       cookie(REFRESH_COOKIE, tokens.refreshRaw, {
         maxAge: config.refreshTtlDays * 86400,
         expires: tokens.refreshExpires,
-        secure: config.env === 'production',
+        secure: config.cookieSecure,
       }),
     ]);
   }
@@ -105,8 +112,29 @@ function createAuthService(db, config) {
       }
       const hash = hashPassword(password);
       const info = insertUser.run(email, hash, config.defaultUserLimit);
+
+      // Админ из ADMIN_EMAILS сразу получает доступ к консоли.
+      if (isConfiguredAdmin(email)) {
+        setRole.run('admin', email);
+      }
+
       const user = findUserById.get(Number(info.lastInsertRowid));
       return { user, tokens: issueTokens(user) };
+    },
+
+    /**
+     * Синхронизирует роль admin для адресов из ADMIN_EMAILS.
+     * Нужна для production: без неё админка закрыта и выдать Pro некому.
+     */
+    syncAdmins() {
+      const promoted = [];
+      for (const email of config.adminEmails || []) {
+        const user = findUserByEmail.get(email);
+        if (!user || user.role === 'admin') continue;
+        setRole.run('admin', email);
+        promoted.push(email);
+      }
+      return promoted;
     },
 
     login({ email, password }) {
@@ -202,7 +230,7 @@ function createAuthService(db, config) {
       appendCookies(res, [
         cookie(ACCESS_COOKIE, accessToken, {
           maxAge: config.accessTtlSeconds,
-          secure: config.env === 'production',
+          secure: config.cookieSecure,
         }),
       ]);
 

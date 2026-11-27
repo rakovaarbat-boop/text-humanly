@@ -34,6 +34,11 @@ async function main() {
   };
   services.rewriteService = createRewriteService(db, config, providers, logger);
 
+  const promotedAdmins = services.authService.syncAdmins();
+  if (promotedAdmins.length) {
+    logger.info('admins promoted from ADMIN_EMAILS', { count: promotedAdmins.length });
+  }
+
   const router = createRouter();
   const ctx = { db, config, logger, services };
 

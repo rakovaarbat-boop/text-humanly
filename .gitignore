@@ -2,9 +2,18 @@
 .env
 .env.*
 !.env.example
+# копии .env с реальными ключами
+.env..txt
+*.env.txt
 
-# Локальная база данных
+# Локальная база данных (SQLite: файл + WAL)
 data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Собранный фронтенд: на Render собирается заново (npm run build)
+server/public/
 
 # Зависимости и системный мусор
 node_modules/

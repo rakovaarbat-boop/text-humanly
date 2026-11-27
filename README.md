@@ -14,7 +14,7 @@ MVP веб-приложения: переписывание русского т�
 
 ## Требования
 
-- Node.js 22.5+ (проверено на v26)
+- Node.js 22.5+ (проверено на v26, на Render — Node 24)
 - npm 10+
 
 ## Запуск
@@ -59,6 +59,10 @@ powershell -ExecutionPolicy Bypass -File start_server.ps1
 | `PRO_DAILY_LIMIT` | Дневной лимит тарифа Pro, по умолчанию `100` |
 | `PRO_PRICE_RUB` | Цена Pro для витрины в кабинете, по умолчанию `490` |
 | `PRO_DURATION_DAYS` | Срок действия Pro при активации, по умолчанию `30` |
+| `DATA_DIR` | Папка с `app.sqlite`. На Render — `/var/data` (постоянный диск) |
+| `COOKIE_SECURE` | `Secure`-флаг cookie. По умолчанию `true` в production |
+| `DEMO_BILLING` | Демо-активация Pro без оплаты. По умолчанию `true` вне production |
+| `ADMIN_EMAILS` | Email'ы через запятую, которым выдаётся роль `admin` |
 | `LLM_PROVIDER` | `gigachat`, `openai` или `mock` |
 | `GIGACHAT_API_KEY` | Authorization key GigaChat |
 | `OPENAI_API_KEY` | Ключ облачной LLM, если выбран провайдер `openai` |
@@ -99,6 +103,61 @@ powershell -ExecutionPolicy Bypass -File start_server.ps1
   (или `search-api.viewer`) на каталог из `YANDEX_WORDSTAT_FOLDER_ID`.
   Без роли API отвечает `403 PermissionDenied`, приложение показывает
   «У сервисного аккаунта нет доступа к Вордстату».
+
+## Деплой на Render.com
+
+В репозитории лежит `render.yaml` — blueprint, который создаёт веб-сервис
+с постоянным диском под SQLite.
+
+### 1. Репозиторий на GitHub
+
+```bash
+git init
+git add .
+git commit -m "Initial commit"
+git branch -M main
+git remote add origin https://github.com/rakovaarbat-boop/text-humanly.git
+git push -u origin main
+```
+
+`.env`, `.env..txt`, `server/data/` и `server/public/` в репозиторий не попадают
+(см. `.gitignore`). Собранный фронтенд Render создаёт сам на этапе сборки.
+
+### 2. Сервис в Render
+
+1. Dashboard → **New** → **Blueprint**.
+2. Выберите репозиторий `text-humanly` и ветку `main`.
+3. Render прочитает `render.yaml` и создаст сервис:
+   - build: `npm ci --include=dev && npm run build`
+   - start: `npm start`
+   - health check: `/api/health`
+   - диск: `/var/data` (1 ГБ), в нём хранится `app.sqlite`
+4. Заполните секреты, помеченные `sync: false`:
+
+| Переменная | Где взять |
+| --- | --- |
+| `GIGACHAT_API_KEY` | Личный кабинет GigaChat |
+| `TEXT_RU_API_KEY` | text.ru/api/keys |
+| `YANDEX_WORDSTAT_API_KEY`, `YANDEX_WORDSTAT_FOLDER_ID` | Yandex Cloud, роль `search-api.editor` |
+| `ADMIN_EMAILS` | ваш email — он получит доступ к админке |
+
+`JWT_SECRET` и `JWT_REFRESH_SECRET` Render сгенерирует сам.
+
+### 3. После первого деплоя
+
+1. Откройте адрес сервиса и зарегистрируйтесь с email из `ADMIN_EMAILS`.
+2. Раздел «Админка» → «Пользователи»: выдайте себе Pro или безлимит.
+3. Проверьте `/api/health` — должен вернуть `{"ok":true,...}`.
+
+### Важно про данные
+
+- Постоянный диск доступен на платных планах (Starter и выше). На **free**
+  плане диск не подключается: SQLite-база и загруженные документы будут
+  теряться при каждом деплое и рестарте.
+- Один инстанс, без горизонтального масштабирования: SQLite не рассчитан
+  на несколько процессов с общим файлом.
+- Для реального запуска с оплатой подключите платёжный провайдер в
+  `server/routes/billing.js` и оставьте `DEMO_BILLING=false`.
 
 ## Проверка работоспособности
 

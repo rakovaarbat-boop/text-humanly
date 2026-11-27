@@ -150,16 +150,24 @@ export default function AccountPage({ limit, session, navigate, onSessionChange 
           <>
             <p className="text-small">{ru.account.planFreeHint}</p>
             <p className="text-small">{ru.account.planProHint.replace('{n}', proLimit)}</p>
-            <div className="action-row">
-              <Button size="sm" onClick={() => changePlan('pro')} disabled={busy}>
-                {busy
-                  ? ru.account.activating
-                  : `${ru.account.activatePro}${proPrice ? ` · ${proPrice} ₽` : ''}`}
-              </Button>
-            </div>
-            <p className="text-small" style={{ marginBottom: 0 }}>
-              {ru.account.demoNote}
-            </p>
+            {plans?.demoBilling === false ? (
+              <p className="text-small" style={{ marginBottom: 0 }}>
+                {ru.account.proByAdmin}
+              </p>
+            ) : (
+              <>
+                <div className="action-row">
+                  <Button size="sm" onClick={() => changePlan('pro')} disabled={busy}>
+                    {busy
+                      ? ru.account.activating
+                      : `${ru.account.activatePro}${proPrice ? ` · ${proPrice} ₽` : ''}`}
+                  </Button>
+                </div>
+                <p className="text-small" style={{ marginBottom: 0 }}>
+                  {ru.account.demoNote}
+                </p>
+              </>
+            )}
           </>
         ) : null}
 

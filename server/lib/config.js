@@ -63,6 +63,26 @@ function loadConfig() {
     proPriceRub: num('PRO_PRICE_RUB', 490),
     proDurationDays: int('PRO_DURATION_DAYS', 30),
 
+    /**
+     * Демо-активация Pro без оплаты. В production по умолчанию выключена,
+     * чтобы тариф нельзя было получить бесплатно. Для приёмки на стенде
+     * можно явно включить: DEMO_BILLING=true.
+     */
+    demoBilling: bool('DEMO_BILLING', (process.env.NODE_ENV || 'development') !== 'production'),
+
+    /**
+     * Secure-флаг для cookie. На Render сервис работает по HTTPS, поэтому
+     * в production включён. Для локальной проверки production-сборки
+     * по http можно выставить COOKIE_SECURE=false.
+     */
+    cookieSecure: bool('COOKIE_SECURE', (process.env.NODE_ENV || 'development') === 'production'),
+
+    /** Адреса электронной почты, которым выдаётся роль admin (админка закрыта в production). */
+    adminEmails: String(process.env.ADMIN_EMAILS || '')
+      .split(',')
+      .map((item) => item.trim().toLowerCase())
+      .filter(Boolean),
+
     maxUploadMb: int('MAX_UPLOAD_MB', 5),
     maxTextChars: int('MAX_TEXT_CHARS', 50000),
     rewriteTimeoutMs: int('REWRITE_TIMEOUT_MS', 60000),

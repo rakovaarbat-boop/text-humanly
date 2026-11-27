@@ -1,6 +1,6 @@
 'use strict';
 
-const { badRequest, unauthorized } = require('../lib/validate.js');
+const { HttpError, badRequest, unauthorized } = require('../lib/validate.js');
 
 /**
  * Тарифы и демо-оплата.
@@ -54,13 +54,22 @@ module.exports = (router, ctx) => {
       },
       available: Boolean(user),
       note: user ? null : 'Войдите или зарегистрируйтесь, чтобы активировать Pro',
+      demoBilling: Boolean(config.demoBilling),
       durationDays: config.proDurationDays,
     };
   });
 
-  /** Демо-активация Pro без оплаты. */
+  /** Демо-активация Pro без оплаты. В production выключена (DEMO_BILLING=false). */
   router.post('/api/billing/activate', async ({ req, res, user, body }) => {
     if (!user) throw unauthorized('Войдите, чтобы активировать тариф');
+    if (!config.demoBilling) {
+      throw new HttpError(
+        402,
+        'BILLING_DISABLED',
+        'Оплата пока не подключена. Тариф Pro выдаёт администратор',
+        { demoBilling: false }
+      );
+    }
 
     const plan = String(body.plan || 'pro').toLowerCase();
     if (plan !== 'pro') {
