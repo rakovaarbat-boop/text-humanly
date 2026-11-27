@@ -71,7 +71,10 @@ export default function EditorPage({ limit, onLimitChange, navigate }) {
 
   const chars = countChars(text);
   const overLimit = chars > MAX_CHARS;
-  const limitReached = limit.used >= limit.total;
+  // Безлимит: сервер отдаёт total = null. Сравнение used >= null даёт true,
+  // поэтому безлимит проверяем отдельно, а не только по total.
+  const unlimited = Boolean(limit.unlimited) || limit.total === null;
+  const limitReached = !unlimited && limit.used >= limit.total;
   const hasResult = Boolean(version);
 
   const seoKeys = useMemo(
@@ -161,7 +164,7 @@ export default function EditorPage({ limit, onLimitChange, navigate }) {
     if (!consent) return 'Нужно согласие на отправку текста в облачную LLM';
     if (limitReached) return ru.limit.exceeded.replace('{limit}', limit.total);
     return '';
-  }, [status, text, overLimit, styleId, consent, limitReached, limit.total]);
+  }, [status, text, overLimit, styleId, consent, limitReached, limit.total, unlimited]);
 
   const canRun = !disabledReason;
 
