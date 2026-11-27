@@ -3,6 +3,7 @@
 const crypto = require('node:crypto');
 const { buildReport } = require('./factCheckService.js');
 const { buildSeoReport } = require('./seoService.js');
+const { stripSeoGlosses } = require('../providers/prompt.js');
 const { HttpError, notFound } = require('../lib/validate.js');
 
 function createRewriteService(db, config, providers, logger) {
@@ -84,7 +85,9 @@ function createRewriteService(db, config, providers, logger) {
         },
       });
 
-      let finalText = result.text;
+      // Модель иногда вставляет «сырые» ключи в скобках или кавычках —
+      // вырезаем такие пояснения до проверки SEO и сохранения версии.
+      let finalText = stripSeoGlosses(result.text, seoKeys);
       let seoReport = seoKeys.length ? buildSeoReport(seoKeys, finalText) : null;
 
       // Если модель пропустила ключи, делаем один добор: просим вписать
@@ -104,15 +107,16 @@ function createRewriteService(db, config, providers, logger) {
             onProgress: () => {},
           });
 
-          const fixedReport = buildSeoReport(seoKeys, fix.text);
-          const factsAfter = buildReport(document.source_text, fix.text);
+          const fixedText = stripSeoGlosses(fix.text, seoKeys);
+          const fixedReport = buildSeoReport(seoKeys, fixedText);
+          const factsAfter = buildReport(document.source_text, fixedText);
 
           // Принимаем добор, только если ключей стало больше и факты не потерялись.
           if (
             fixedReport.used > seoReport.used &&
             factsAfter.found >= factsBefore.found
           ) {
-            finalText = fix.text;
+            finalText = fixedText;
             seoReport = fixedReport;
             logger.info('seo keys added on retry', {
               jobId,
