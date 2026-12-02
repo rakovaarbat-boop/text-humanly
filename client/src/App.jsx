@@ -158,7 +158,7 @@ export default function App() {
 
         <footer className="footer">
           <div className="footer__inner">
-            <span>© 2026 «Текст по-человечески»</span>
+            <span>© 2026 «Ваш SEO-рерайтер»</span>
             <a href="#/privacy" onClick={() => navigate('/privacy')}>
               Политика конфиденциальности
             </a>

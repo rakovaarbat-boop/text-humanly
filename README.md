@@ -1,4 +1,4 @@
-# «Текст по-человечески»
+# «Ваш SEO-рерайтер»
 
 MVP веб-приложения: переписывание русского текста в выбранном стиле с сохранением
 имён, чисел, дат и URL, проверкой фактов, историей версий, экспортом в `.docx`
@@ -111,6 +111,11 @@ Caddy принимает HTTPS и проксирует запросы на Node-
 на постоянном томе. Подробная пошаговая инструкция —
 [`deploy/YANDEX_CLOUD.md`](deploy/YANDEX_CLOUD.md).
 
+Рабочий домен — **seorewriter.ru**. Если приложение уже запущено на временном
+адресе `*.sslip.io` (такие имена блокируют корпоративные фильтры и
+антивирусные прокси), порядок переезда описан в
+[`deploy/DOMAIN_MIGRATION.md`](deploy/DOMAIN_MIGRATION.md).
+
 Коротко:
 
 ```bash
@@ -130,6 +135,7 @@ docker compose up -d --build
 | `deploy/Caddyfile` | автоматический HTTPS для домена из `DOMAIN` |
 | `deploy/cloud-init.yaml` | первичная установка Docker на ВМ |
 | `deploy/backup.sh` | ежедневный бэкап SQLite с ротацией |
+| `deploy/DOMAIN_MIGRATION.md` | переезд с `sslip.io` на `seorewriter.ru` |
 
 После запуска проверьте `https://<домен>/api/health` — должно вернуться
 `{"ok":true,"env":"production",...}`. Затем зарегистрируйтесь с email из
